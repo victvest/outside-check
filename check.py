@@ -82,6 +82,7 @@ def lines(bad): return '\n'.join(f'- {u} {why}' for u, why in bad)
 
 def main():
     test = (os.environ.get('TEST_URL') or '').strip()
+    print(f"posts go to topic {os.environ.get('TG_THREAD_ID') or 'none (General)'}")
     if test:                                                # manual test: the same check and post, no state
         bad = run(((test, (200,), ''),))
         if not bad: print('test URL answered 200, nothing posted'); return 0
