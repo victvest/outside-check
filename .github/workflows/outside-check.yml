@@ -1,0 +1,48 @@
+# Outside check (VictVest HQ job J3398): opens the app from GitHub's servers every 5 minutes, see check.py.
+name: outside-check
+
+on:
+  schedule:
+    - cron: '2-59/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      test_url:
+        description: 'Dead address for one TEST alert (keeps no state). Leave empty for a normal check.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: outside-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: ${{ !inputs.test_url }}
+        with:
+          ref: state
+          path: state
+      - name: Check
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          TG_THREAD_ID: ${{ secrets.TG_THREAD_ID }}
+          TEST_URL: ${{ inputs.test_url }}
+        run: python3 -I check.py
+      - name: Save state
+        if: ${{ always() && !inputs.test_url }}
+        working-directory: state
+        run: |
+          git config user.name outside-check
+          git config user.email outside-check@users.noreply.github.com
+          git add state.json
+          git diff --cached --quiet || { git commit -qm "state $(date -u +%FT%TZ)" && git push -q origin HEAD:state; }
