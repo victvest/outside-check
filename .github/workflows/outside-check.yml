@@ -1,4 +1,4 @@
-# Outside check (VictVest HQ job J3398): opens the app from GitHub's servers every 5 minutes, see check.py.
+# Outside check: opens our addresses from GitHub's servers every 5 minutes, see check.py.
 name: outside-check
 
 on:
